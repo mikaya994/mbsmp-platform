@@ -1,0 +1,12 @@
+# MBSMP — InfinityFree / shared-hosting root rewrite (upload as htdocs/.htaccess)
+# Every request is rewritten into public/ so app/, config/, vendor/, storage/ and .env
+# are never reachable directly (a request for /.env resolves to public/.env → 404).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # /storage/... → storage/app/public (only if a public disk is ever used; harmless otherwise)
+    RewriteRule ^storage/(.*)$ ../storage/app/public/$1 [L]
+
+    # Everything else goes through Laravel's public front controller.
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
