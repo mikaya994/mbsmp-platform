@@ -2,8 +2,9 @@
 
 Two layers of verification ship with the project:
 
-1. **Automated PHPUnit tests** (9 authored feature suites = 51 tests + 2 Laravel scaffold examples) against a dedicated MySQL database `mbsmp_test` (RefreshDatabase transactions). Last full run: **53 passed, 0 failed**.
-2. **Live HTTP smoke scripts** (`tests/smoke/*.ps1`) for the running app on `http://127.0.0.1:8010` (route/page checks plus real form submits, tracking, builder JSON save, report downloads).
+1. **Automated PHPUnit tests** (12 authored feature suites = 80 tests + 2 Laravel scaffold examples) against a dedicated MySQL database `mbsmp_test` (RefreshDatabase transactions). Last full run: **82 passed, 0 failed** (incl. AccountSecurityTest 11 tests and DemoModeTest 5 tests).
+2. **Live HTTP smoke scripts** (`tests/smoke/*.ps1`) for the running app on `http://127.0.0.1:8010` (route/page checks plus real form submits, tracking, builder JSON save, report downloads) and `tests/smoke/public-demo.ps1` for the deployed HTTPS demo.
+3. **Public demo live verification** — `powershell -File tests\smoke\public-demo.ps1` against `https://mbsmp-demo.onrender.com`: 54 checks covering demo landing, quick logins, tenant isolation, DemoGuard (delete/settings → 403), OTP request → Demo Inbox → verify → reset → login, Super Admin user management (no plaintext passwords), Reset Demo Data restoring default credentials, and the mobile API. Last run: **54 passed, 0 failed**.
 
 ---
 
@@ -151,10 +152,11 @@ C:\xampp\php\php.exe artisan migrate:fresh --seed
 ## 6. Last Run Summary (this build)
 
 ```
-PHPUnit: 66 passed, 0 failed (64 authored tests in 10 feature suites + 2 scaffold examples)
-Smoke: smoke.ps1 / workflow.ps1 / extra-pages.ps1 / finance-locale.ps1 — passed; api.ps1 — 32 passed, 0 failed
-Android: gradlew assembleDebug BUILD SUCCESSFUL → mbsmp-mobile-debug.apk; apksigner verify OK; SPA E2E in headless Chromium — all flows passed, 0 JS errors
-Deploy: package-deploy.ps1 → dist/mbsmp-deploy-*.zip (checked contents: .htaccess, vendor --no-dev, SQL dump, .env template)
-JS syntax: node --check public/js/app.js, form-render.js, form-builder.js, android-app/www/js/*.js — OK
+PHPUnit: 82 passed, 0 failed (80 authored tests in 12 feature suites + 2 scaffold examples)
+New suites: AccountSecurityTest (11: OTP request/verify/incorrect/expired/reused, resend cooldown + invalidation, change password, user directory without plaintext, block/unblock, disable/restore with records preserved, admin reset link, role isolation, audit logs, API OTP) and DemoModeTest (5: public demo + quick logins + demo super-admin isolation, DemoGuard 403s, Reset Demo Data scoped to demo + production preserved, demo inbox OTP, pages hidden when off)
+Live public smoke: tests/smoke/public-demo.ps1 against https://mbsmp-demo.onrender.com — 54 passed, 0 failed
+Android: gradlew assembleDebug BUILD SUCCESSFUL → mbsmp-mobile-debug.apk (API base https://mbsmp-demo.onrender.com/api/v1, includes OTP forgot-password flow); node --check OK; no physical device/emulator available
+Deploy: Render free Docker web service https://mbsmp-demo.onrender.com (PHP 8.2 Apache + SQLite, HTTPS, auto-seed on first boot); .github/workflows/keepalive.yml pings /login every 10 min
+JS syntax: node --check android-app/www/js/*.js — OK
 ```
 

@@ -1,7 +1,9 @@
 # Public Demo & 24/7 Live Hosting
 
 ## Live URL
-- App / demo landing page: `/demo` (also `/login`)
+- Public HTTPS URL: **https://mbsmp-demo.onrender.com/** (demo landing page: https://mbsmp-demo.onrender.com/demo)
+- Login page: https://mbsmp-demo.onrender.com/login
+- Hosting: Render free Docker web service `mbsmp-demo` (Oregon, auto-deploy from `mikaya994/mbsmp-platform` main), health check `/login`, HTTPS managed by Render, `APP_URL` env set.
 - Demo email inbox (OTP codes): `/demo/inbox`
 - API base: `/api/v1` (see `docs/API.md`)
 
