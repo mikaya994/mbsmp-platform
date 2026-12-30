@@ -6,7 +6,7 @@
  * production     : https://your-domain.example/api/v1 (HTTPS only)
  */
 window.MBSMP_CONFIG = {
-  apiBase: 'http://192.168.1.123:8010/api/v1',
+  apiBase: 'https://mbsmp-demo.onrender.com/api/v1',
   defaultLocale: 'en',
   pollSeconds: 45
 };
