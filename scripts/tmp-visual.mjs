@@ -1,0 +1,31 @@
+import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+const edge = process.env.EDGE_PATH, outDir = process.env.SHOT_DIR, port = 9335;
+const proc = spawn(edge, ['--headless=new','--disable-gpu','--no-sandbox','--remote-debugging-port='+port,'--user-data-dir='+process.env.TEMP+'\\edge-cdp-profile3','about:blank'], { stdio: 'ignore' });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function getWs() { for (let i=0;i<40;i++) { try { const r = await fetch('http://127.0.0.1:'+port+'/json/version'); return (await r.json()).webSocketDebuggerUrl; } catch(e) { await sleep(500); } } throw new Error('no devtools'); }
+const ws = new WebSocket(await getWs());
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+let id = 0; const pending = new Map();
+ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
+function send(method, params={}, sessionId) { return new Promise(resolve => { const mid = ++id; pending.set(mid, m => resolve(m.result || m)); ws.send(JSON.stringify({ id: mid, method, params, sessionId })); }); }
+const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+await send('Page.enable', {}, sessionId); await send('Runtime.enable', {}, sessionId);
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, sessionId);
+await send('Page.navigate', { url: 'https://mbsmp-demo.onrender.com/login' }, sessionId);
+await sleep(5000);
+await send('Runtime.evaluate', { expression: "(()=>{const f=[...document.querySelectorAll('form')].find(f=>/business-admin/.test(f.action)); if(f){f.querySelector('button').click();}})()" }, sessionId);
+await sleep(9000);
+const ev = await send('Runtime.evaluate', { expression: "JSON.stringify({url:location.href,iw:innerWidth,sw:document.documentElement.scrollWidth,hasDemo:/DEMO MODE/.test(document.body.innerText),title:document.title})", returnByValue: true }, sessionId);
+console.log('mobile admin', ev.result.value);
+const shot = await send('Page.captureScreenshot', { format: 'png' }, sessionId);
+writeFileSync(outDir + '\\live-mobile-admin-cdp.png', Buffer.from(shot.data, 'base64'));
+await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+await send('Page.navigate', { url: 'https://mbsmp-demo.onrender.com/admin/finance/reports' }, sessionId);
+await sleep(7000);
+const ev2 = await send('Runtime.evaluate', { expression: "JSON.stringify({url:location.href,iw:innerWidth,sw:document.documentElement.scrollWidth,title:document.title})", returnByValue: true }, sessionId);
+console.log('desktop reports', ev2.result.value);
+const shot2 = await send('Page.captureScreenshot', { format: 'png' }, sessionId);
+writeFileSync(outDir + '\\live-desktop-admin-reports.png', Buffer.from(shot2.data, 'base64'));
+ws.close(); proc.kill();
