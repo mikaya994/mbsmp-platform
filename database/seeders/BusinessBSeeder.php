@@ -145,5 +145,8 @@ class BusinessBSeeder extends Seeder
         PaymentService::changeStatus($job, 'under_review', $admin, 'Assigned to ' . $staff->name);
         PaymentService::changeStatus($job, 'accepted', $staff, 'Booking accepted — bring the vehicle on the preferred date');
         $submission->update(['status' => 'accepted']);
+
+        $business->forceFill(['is_demo' => true])->save();
+        User::withoutGlobalScopes()->where('business_id', $business->id)->update(['is_demo' => true]);
     }
 }

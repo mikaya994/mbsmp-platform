@@ -35,12 +35,14 @@
                 <div class="nav-section">{{ __('app.layout.platform') }}</div>
                 <a class="nav-link {{ request()->routeIs('superadmin.dashboard') ? 'active' : '' }}" href="{{ route('superadmin.dashboard') }}"><i class="bi bi-speedometer2"></i>{{ __('app.layout.dashboard') }}</a>
                 <a class="nav-link {{ request()->routeIs('superadmin.businesses.*') ? 'active' : '' }}" href="{{ route('superadmin.businesses.index') }}"><i class="bi bi-buildings"></i>{{ __('app.layout.businesses') }}</a>
+                <a class="nav-link {{ request()->routeIs('superadmin.users.*') ? 'active' : '' }}" href="{{ route('superadmin.users.index') }}"><i class="bi bi-people"></i>Users &amp; Accounts</a>
                 <a class="nav-link {{ request()->routeIs('superadmin.subscriptions.*') ? 'active' : '' }}" href="{{ route('superadmin.subscriptions.index') }}"><i class="bi bi-credit-card-2-front"></i>{{ __('app.layout.subscriptions') }}</a>
                 <a class="nav-link {{ request()->routeIs('superadmin.reports.*') ? 'active' : '' }}" href="{{ route('superadmin.reports.index') }}"><i class="bi bi-bar-chart-line"></i>{{ __('app.layout.reports_analytics') }}</a>
                 <a class="nav-link {{ request()->routeIs('superadmin.tickets.*') ? 'active' : '' }}" href="{{ route('superadmin.tickets.index') }}"><i class="bi bi-life-preserver"></i>{{ __('app.layout.support_tickets') }}</a>
                 <a class="nav-link {{ request()->routeIs('superadmin.logs.*') ? 'active' : '' }}" href="{{ route('superadmin.logs.index') }}"><i class="bi bi-clock-history"></i>{{ __('app.layout.activity_logs') }}</a>
                 <div class="nav-section">{{ __('app.layout.configuration') }}</div>
                 <a class="nav-link {{ request()->routeIs('superadmin.settings.*') ? 'active' : '' }}" href="{{ route('superadmin.settings.index') }}"><i class="bi bi-gear"></i>{{ __('app.layout.platform_settings') }}</a>
+                <a class="nav-link {{ request()->routeIs('superadmin.demo.*') ? 'active' : '' }}" href="{{ route('superadmin.demo.index') }}"><i class="bi bi-cloud-check"></i>Demo Environment</a>
             @else
                 <div class="nav-section">{{ __('app.layout.workspace') }}</div>
                 <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}"><i class="bi bi-speedometer2"></i>{{ __('app.layout.dashboard') }}</a>
@@ -123,12 +125,16 @@
     <div class="sidebar-backdrop"></div>
 
     <div class="app-main">
+        @include('partials.demo-banner')
         <header class="topbar no-print">
             <button class="btn btn-light d-lg-none" type="button" data-sidebar-toggle><i class="bi bi-list fs-5"></i></button>
             <div class="me-auto">
                 <div class="page-heading">@yield('title', __('app.layout.dashboard'))</div>
                 @hasSection('subtitle')<div class="page-sub">@yield('subtitle')</div>@endif
             </div>
+            @if ($u->isDemo() || \App\Services\DemoService::enabled())
+                <span class="badge bg-warning text-dark me-2" title="Public demo environment">DEMO MODE</span>
+            @endif
             @include('partials.language-switcher', ['class' => 'me-1'])
             <button class="btn btn-light" type="button" data-theme-toggle title="{{ __('app.layout.toggle_dark') }}"><i class="bi bi-moon-stars" data-theme-icon></i></button>
             <div class="dropdown" id="notifDropdown" data-url="{{ route($notifDropdownRoute) }}">

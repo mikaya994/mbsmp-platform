@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body>
+@include('partials.demo-banner')
 <div class="guest-shell">
     @include('partials.language-switcher', ['class' => 'guest-lang'])
     <div class="w-100" style="max-width: 440px;">

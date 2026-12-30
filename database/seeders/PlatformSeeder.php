@@ -30,6 +30,22 @@ class PlatformSeeder extends Seeder
             ]
         );
 
+        // Public demo Super Admin (demo accounts are flagged so demo-mode guards apply).
+        User::updateOrCreate(
+            ['email' => 'demo.super@mbsmp.test'],
+            [
+                'name' => 'Demo Super Admin',
+                'username' => 'demosuper',
+                'phone' => '+255700000001',
+                'password' => Hash::make('Demo@2026'),
+                'role' => User::ROLE_SUPER_ADMIN,
+                'business_id' => null,
+                'status' => 'active',
+                'is_demo' => true,
+                'locale' => 'en',
+            ]
+        );
+
         $templates = [
             [
                 'name' => 'General Service Request',

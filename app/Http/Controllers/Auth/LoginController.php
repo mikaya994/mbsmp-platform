@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
@@ -40,9 +42,18 @@ class LoginController extends Controller
         }
 
         $remember = $request->boolean('remember');
-        $attempt = Auth::attempt([$field => $login, 'password' => $credentials['password'], 'status' => 'active'], $remember);
+        $candidate = User::where($field, $login)->first();
 
-        if (! $attempt) {
+        if ($candidate && Hash::check($credentials['password'], $candidate->password)) {
+            if ($candidate->status !== 'active') {
+                RateLimiter::hit($throttleKey, 60);
+                ActivityLogger::log('auth.login_blocked', 'Sign-in refused for ' . $login . ' (account ' . $candidate->status . ')');
+                throw ValidationException::withMessages([
+                    'login' => $candidate->blockedMessage() ?: 'Your account is not active. Contact the platform administrator.',
+                ]);
+            }
+            Auth::login($candidate, $remember);
+        } else {
             RateLimiter::hit($throttleKey, 60);
             ActivityLogger::log('auth.login_failed', 'Failed login attempt for ' . $login);
             throw ValidationException::withMessages([
@@ -52,8 +63,10 @@ class LoginController extends Controller
 
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
+        $request->session()->put('session_issued_at', now()->timestamp);
 
         $user = Auth::user();
+        $user->forceFill(['last_login_at' => now()])->save();
         $chosenLocale = \App\Support\Locale::normalize($request->input('locale'));
         if ($chosenLocale && $chosenLocale !== $user->locale) {
             $user->forceFill(['locale' => $chosenLocale])->save();

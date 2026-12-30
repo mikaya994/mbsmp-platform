@@ -99,21 +99,39 @@ class ReportService
 
     public static function platform(?Carbon $from = null, ?Carbon $to = null): array
     {
-        $statusCounts = Business::select('status', DB::raw('COUNT(*) as total'))->groupBy('status')->pluck('total', 'status')->all();
+        // Demo Super Admins only ever see demo tenants in platform-wide statistics.
+        $demoOnly = auth()->check() && auth()->user()->isDemo() && auth()->user()->isSuperAdmin();
+        $biz = function () use ($demoOnly) {
+            $q = Business::query();
+            if ($demoOnly) {
+                $q->where('is_demo', true);
+            }
 
-        $registrations = Business::query()
+            return $q;
+        };
+
+        $statusCounts = $biz()->select('status', DB::raw('COUNT(*) as total'))->groupBy('status')->pluck('total', 'status')->all();
+
+        // Driver-aware month bucket (MySQL/MariaDB vs SQLite on Docker deployments).
+        $ymExpr = DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', created_at)"
+            : "DATE_FORMAT(created_at, '%Y-%m')";
+
+        $registrations = $biz()
             ->when($from, fn ($q) => $q->whereDate('created_at', '>=', $from->toDateString()))
             ->when($to, fn ($q) => $q->whereDate('created_at', '<=', $to->toDateString()))
-            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as ym, COUNT(*) as total")
+            ->selectRaw($ymExpr . " as ym, COUNT(*) as total")
             ->groupBy('ym')->orderBy('ym')->pluck('total', 'ym')->all();
 
-        $usage = Business::withCount(['submissions', 'jobs', 'users'])->orderByDesc('submissions_count')->get();
-        $expiringSoon = Business::where('status', 'active')
+        $usage = $biz()->withCount(['submissions', 'jobs', 'users'])->orderByDesc('submissions_count')->get();
+        $expiringSoon = $biz()->where('status', 'active')
             ->whereNotNull('subscription_expires_at')
             ->whereDate('subscription_expires_at', '>=', now()->toDateString())
             ->whereDate('subscription_expires_at', '<=', now()->addDays(14)->toDateString())
             ->orderBy('subscription_expires_at')
             ->get();
+
+        $demoBizIds = $demoOnly ? Business::where('is_demo', true)->pluck('id')->all() : null;
 
         return [
             'total' => array_sum($statusCounts),
@@ -121,15 +139,15 @@ class ReportService
             'expired' => (int) ($statusCounts['expired'] ?? 0),
             'suspended' => (int) ($statusCounts['suspended'] ?? 0),
             'new_registrations' => ($from || $to)
-                ? Business::when($from, fn ($q) => $q->whereDate('created_at', '>=', $from->toDateString()))
+                ? $biz()->when($from, fn ($q) => $q->whereDate('created_at', '>=', $from->toDateString()))
                     ->when($to, fn ($q) => $q->whereDate('created_at', '<=', $to->toDateString()))->count()
-                : Business::whereDate('created_at', '>=', now()->startOfMonth()->toDateString())->count(),
+                : $biz()->whereDate('created_at', '>=', now()->startOfMonth()->toDateString())->count(),
             'registrations_by_month' => $registrations,
             'usage' => $usage,
             'expiring_soon' => $expiringSoon,
-            'total_requests' => FormSubmission::withoutGlobalScopes()->count(),
-            'total_jobs' => Job::withoutGlobalScopes()->count(),
-            'total_users' => User::where('role', '!=', User::ROLE_SUPER_ADMIN)->count(),
+            'total_requests' => FormSubmission::withoutGlobalScopes()->when($demoBizIds !== null, fn ($q) => $q->whereIn('business_id', $demoBizIds))->count(),
+            'total_jobs' => Job::withoutGlobalScopes()->when($demoBizIds !== null, fn ($q) => $q->whereIn('business_id', $demoBizIds))->count(),
+            'total_users' => User::where('role', '!=', User::ROLE_SUPER_ADMIN)->when($demoOnly, fn ($q) => $q->where('is_demo', true))->count(),
         ];
     }
 }

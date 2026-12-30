@@ -41,4 +41,24 @@
     <div class="text-center small text-secondary mt-4">
         {{ __('app.auth.no_account') }} <a href="{{ route('home') }}">{{ __('app.auth.directory') }}</a> {{ __('app.auth.to_request') }}
     </div>
+    @if (\App\Services\DemoService::enabled())
+        <hr class="my-3">
+        <div class="small">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong><i class="bi bi-cone-striped me-1"></i>DEMO MODE — quick test logins</strong>
+                <a href="{{ route('demo.index') }}" class="text-decoration-none">Demo guide</a>
+            </div>
+            <div class="d-grid gap-2">
+                @foreach (\App\Services\DemoService::accounts() as $acc)
+                    <form method="POST" action="{{ route($acc['login_route'], ['role' => $acc['login_role']]) }}">
+                        @csrf
+                        <button class="btn btn-outline-secondary btn-sm w-100 text-start">
+                            <strong>{{ $acc['role_label'] }}</strong> — <code>{{ $acc['username'] }}</code> / <code>{{ $acc['password'] }}</code>
+                        </button>
+                    </form>
+                @endforeach
+            </div>
+            <div class="text-center mt-2"><a href="{{ route('demo.inbox') }}">Open demo email inbox (OTP codes)</a></div>
+        </div>
+    @endif
 @endsection

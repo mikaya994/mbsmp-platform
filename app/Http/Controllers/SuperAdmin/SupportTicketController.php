@@ -13,6 +13,10 @@ class SupportTicketController extends Controller
     public function index(Request $request)
     {
         $query = SupportTicket::with(['business', 'user'])->latest();
+        if ($request->user()->isDemo()) {
+            $demoBizIds = Business::where('is_demo', true)->pluck('id')->all();
+            $query->whereIn('business_id', $demoBizIds);
+        }
         if ($status = $request->query('status')) {
             $query->where('status', $status);
         }

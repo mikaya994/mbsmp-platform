@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\CronController;
+use App\Http\Controllers\DemoController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 | Public business slug pattern (reserved first segments are excluded)
 |--------------------------------------------------------------------------
 */
-Route::pattern('business', '(?!(?:cron|admin)$|super-admin$|login$|logout$|forgot-password$|reset-password$|account$|notifications$|email$|api$|vendor$|storage$|uploads$)[a-z0-9][a-z0-9-]*');
+Route::pattern('business', '(?!(?:cron|admin|demo)$|super-admin$|login$|logout$|forgot-password$|reset-password$|account$|notifications$|email$|api$|vendor$|storage$|uploads$)[a-z0-9][a-z0-9-]*');
 
 Route::get('/', [Site\SiteController::class, 'landing'])->name('home');
 
@@ -30,17 +31,46 @@ Route::middleware('guest')->group(function () {
     Route::post('login', [LoginController::class, 'login'])->middleware('throttle:30,1')->name('login.submit');
     Route::get('forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
     Route::post('forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])->middleware('throttle:6,1')->name('password.email');
+    Route::get('forgot-password/verify', [ForgotPasswordController::class, 'showVerifyForm'])->name('password.verify.form');
+    Route::post('forgot-password/verify', [ForgotPasswordController::class, 'verifyOtp'])->middleware('throttle:15,1')->name('password.verify');
+    Route::post('forgot-password/resend', [ForgotPasswordController::class, 'resend'])->middleware('throttle:6,1')->name('password.resend');
     Route::get('reset-password/{token}', [ResetPasswordController::class, 'showResetForm'])->name('password.reset');
-    Route::post('reset-password', [ResetPasswordController::class, 'reset'])->name('password.update');
+    Route::post('reset-password', [ResetPasswordController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
 });
 Route::post('logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
+
+/* ------------------------------- Public demo environment ------------------------------- */
+Route::prefix('demo')->name('demo.')->group(function () {
+    Route::get('/', [DemoController::class, 'index'])->name('index');
+    Route::get('inbox', [DemoController::class, 'inbox'])->name('inbox');
+    Route::post('login/{role}', [DemoController::class, 'login'])->middleware('throttle:20,1')->name('login');
+});
+
+/* ------------------------------- Shared account security ------------------------------- */
+Route::middleware(['auth', 'account.active'])->group(function () {
+    Route::post('account/logout-other-sessions', [AccountController::class, 'logoutOtherSessions'])->name('account.logout-others');
+    Route::post('account/recovery', [AccountController::class, 'requestRecovery'])->name('account.recovery');
+});
 
 /* ------------------------------- Language switcher ------------------------------- */
 Route::get('language/{locale}', [\App\Http\Controllers\LanguageController::class, 'switch'])->name('language.switch');
 
 /* ------------------------------- Super Admin ------------------------------- */
-Route::prefix('super-admin')->name('superadmin.')->middleware(['auth', 'role:super_admin'])->group(function () {
+Route::prefix('super-admin')->name('superadmin.')->middleware(['auth', 'account.active', 'role:super_admin', 'demo.guard', 'password.changed'])->group(function () {
     Route::get('/', [SA\DashboardController::class, 'index'])->name('dashboard');
+
+    // User & account management (block/unblock/suspend/disable, secure password reset)
+    Route::get('users', [SA\UserController::class, 'index'])->name('users.index');
+    Route::get('users/{user}', [SA\UserController::class, 'show'])->name('users.show');
+    Route::post('users/{user}/block', [SA\UserController::class, 'block'])->name('users.block');
+    Route::post('users/{user}/unblock', [SA\UserController::class, 'unblock'])->name('users.unblock');
+    Route::post('users/{user}/disable', [SA\UserController::class, 'disable'])->name('users.disable');
+    Route::post('users/{user}/restore', [SA\UserController::class, 'restore'])->name('users.restore');
+    Route::post('users/{user}/send-reset', [SA\UserController::class, 'sendReset'])->name('users.send-reset');
+
+    // Demo environment management (Reset Demo Data — Super Admin only)
+    Route::get('demo', [SA\DemoController::class, 'index'])->name('demo.index');
+    Route::post('demo/reset', [SA\DemoController::class, 'reset'])->name('demo.reset');
 
     Route::resource('businesses', SA\BusinessController::class)->except(['destroy']);
     Route::post('businesses/{business}/activate', [SA\BusinessController::class, 'activate'])->name('businesses.activate');
@@ -75,7 +105,7 @@ Route::prefix('super-admin')->name('superadmin.')->middleware(['auth', 'role:sup
 });
 
 /* ------------------------------- Business Admin + Staff ------------------------------- */
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:business_admin,staff', 'password.changed'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'account.active', 'role:business_admin,staff', 'demo.guard', 'password.changed'])->group(function () {
     Route::get('password/change', [PasswordChangeController::class, 'edit'])->name('password.edit');
     Route::put('password/change', [PasswordChangeController::class, 'update'])->name('password.update');
 

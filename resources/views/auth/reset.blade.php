@@ -2,7 +2,7 @@
 @section('title', 'Set a new password')
 @section('content')
     <h1 class="h4 fw-bold mb-1">Set a new password</h1>
-    <p class="text-secondary small mb-4">Choose a strong password of at least 8 characters.</p>
+    <p class="text-secondary small mb-4">Choose a strong password: at least 8 characters with uppercase and lowercase letters and a number.</p>
     <form method="POST" action="{{ route('password.update') }}">
         @csrf
         <input type="hidden" name="token" value="{{ $token }}">

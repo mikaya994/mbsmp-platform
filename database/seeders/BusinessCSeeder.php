@@ -56,5 +56,8 @@ class BusinessCSeeder extends Seeder
         if ($business->status !== 'expired') {
             $business->update(['status' => 'expired']);
         }
+
+        $business->forceFill(['is_demo' => true])->save();
+        User::withoutGlobalScopes()->where('business_id', $business->id)->update(['is_demo' => true]);
     }
 }

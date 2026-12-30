@@ -12,6 +12,15 @@ class ActivityLogController extends Controller
     public function index(Request $request)
     {
         $query = ActivityLog::with(['user', 'business'])->latest('id');
+        if ($request->user()->isDemo()) {
+            $demoBizIds = Business::where('is_demo', true)->pluck('id')->all();
+            $query->where(function ($w) use ($demoBizIds) {
+                $w->whereIn('business_id', $demoBizIds)
+                    ->orWhere(function ($s) {
+                        $s->whereNull('business_id')->whereHas('user', fn ($u) => $u->where('is_demo', true));
+                    });
+            });
+        }
         if ($action = $request->query('action')) {
             $query->where('action', 'like', $action . '%');
         }
@@ -22,7 +31,7 @@ class ActivityLogController extends Controller
             $query->where('description', 'like', "%{$q}%");
         }
         $logs = $query->paginate(25)->withQueryString();
-        $businesses = Business::orderBy('name')->get(['id', 'name']);
+        $businesses = Business::when($request->user()->isDemo(), fn ($q) => $q->where('is_demo', true))->orderBy('name')->get(['id', 'name']);
         $actions = ActivityLog::select('action')->distinct()->orderBy('action')->pluck('action');
 
         return view('superadmin.logs.index', compact('logs', 'businesses', 'actions'));

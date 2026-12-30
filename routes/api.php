@@ -21,8 +21,11 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function () {
     Route::get('meta', [MetaController::class, 'index']);
     Route::post('auth/login', [AuthController::class, 'login'])->middleware(['api.locale', 'throttle:20,1']);
+    Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware(['api.locale', 'throttle:6,1']);
+    Route::post('auth/verify-otp', [AuthController::class, 'verifyOtp'])->middleware(['api.locale', 'throttle:15,1']);
+    Route::post('auth/reset-password', [AuthController::class, 'resetPassword'])->middleware(['api.locale', 'throttle:15,1']);
 
-    Route::middleware(['auth:sanctum', 'api.locale'])->group(function () {
+    Route::middleware(['auth:sanctum', 'api.account.active', 'api.locale'])->group(function () {
         Route::get('me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::post('auth/logout-all', [AuthController::class, 'logoutAll']);

@@ -114,9 +114,13 @@ class ApiTest extends TestCase
         $this->postJson('/api/v1/auth/login', ['login' => $admin->email, 'password' => 'wrong-password'])
             ->assertStatus(422)->assertJsonValidationErrors('login');
 
-        // Inactive accounts cannot sign in through the API.
+        // Inactive/blocked accounts cannot sign in through the API and get a clear account-status error.
         $admin->update(['status' => 'inactive']);
-        $this->postJson('/api/v1/auth/login', ['login' => $admin->email, 'password' => 'Admin@12345'])->assertStatus(422);
+        $this->postJson('/api/v1/auth/login', ['login' => $admin->email, 'password' => 'Admin@12345'])
+            ->assertStatus(403)->assertJsonPath('code', 'account_inactive');
+        $admin->update(['status' => 'blocked', 'block_reason' => 'Test block']);
+        $this->postJson('/api/v1/auth/login', ['login' => $admin->email, 'password' => 'Admin@12345'])
+            ->assertStatus(403)->assertJsonPath('code', 'account_blocked');
     }
 
     public function test_api_requires_a_valid_token_and_logout_revokes_it()

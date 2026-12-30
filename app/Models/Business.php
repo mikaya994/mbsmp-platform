@@ -14,12 +14,13 @@ class Business extends Model
 
     protected $fillable = [
         'name', 'slug', 'email', 'phone', 'address', 'status',
-        'subscription_starts_at', 'subscription_expires_at', 'notes', 'created_by',
+        'subscription_starts_at', 'subscription_expires_at', 'notes', 'created_by', 'is_demo',
     ];
 
     protected $casts = [
         'subscription_starts_at' => 'date',
         'subscription_expires_at' => 'date',
+        'is_demo' => 'boolean',
     ];
 
     public function settings(): HasOne

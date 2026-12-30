@@ -288,5 +288,9 @@ class BusinessASeeder extends Seeder
                 'amount' => $amount, 'expense_date' => $date->toDateString(), 'payment_method' => $method, 'recorded_by' => $business->adminUsers()->first()->id,
             ]);
         }
+
+        // Sample tenant used by the public demo environment (all demo accounts are flagged).
+        $business->forceFill(['is_demo' => true])->save();
+        User::withoutGlobalScopes()->where('business_id', $business->id)->update(['is_demo' => true]);
     }
 }

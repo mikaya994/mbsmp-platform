@@ -19,6 +19,7 @@
                         <div class="mb-3">
                             <label class="form-label fw-semibold">New password</label>
                             <input type="password" name="password" class="form-control @error('password') is-invalid @enderror" required autocomplete="new-password" minlength="8">
+                            <div class="form-text">At least 8 characters with uppercase and lowercase letters and a number.</div>
                             @error('password')<div class="text-danger small">{{ $message }}</div>@enderror
                         </div>
                         <div class="mb-4">

@@ -28,6 +28,12 @@ class DatabaseSeeder extends Seeder
             $this->command->info('Business C (expired)  : admin@lakeside.test / lakesideadmin / Admin@12345');
             $this->command->info('Public sites          : /applicationconnect-center, /autocare-garage-car-hire, /lakeside-events-catering');
             $this->command->info('');
+            $this->command->info('=== Public demo accounts (DEMO_MODE=true) ===');
+            $this->command->info('Demo Super Admin      : demo.super@mbsmp.test / demosuper / Demo@2026');
+            $this->command->info('Demo Business Admin   : admin@applicationconnect.test / accadmin / Admin@12345 (2nd business: autocareadmin / Admin@12345)');
+            $this->command->info('Demo Staff            : staff@applicationconnect.test / accstaff / Staff@12345');
+            $this->command->info('Demo page / inbox     : /demo, /demo/inbox');
+            $this->command->info('');
         }
     }
 }

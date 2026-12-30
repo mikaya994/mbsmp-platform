@@ -24,6 +24,10 @@ class BusinessController extends Controller
     {
         $query = Business::withCount(['users', 'submissions', 'jobs'])->with('settings');
 
+        if ($request->user()->isDemo()) {
+            $query->where('is_demo', true);
+        }
+
         if ($q = trim((string) $request->query('q'))) {
             $query->where(function ($w) use ($q) {
                 $w->where('name', 'like', "%{$q}%")
@@ -82,6 +86,9 @@ class BusinessController extends Controller
         }
 
         $business = SubscriptionService::createBusiness($data, $request->user());
+        if ($request->user()->isDemo()) {
+            $business->forceFill(['is_demo' => true])->save();
+        }
         $business->settings; // warm relation
 
         if ($data['status'] === 'suspended' && $business->status !== 'suspended') {
@@ -184,6 +191,7 @@ class BusinessController extends Controller
             'role' => User::ROLE_BUSINESS_ADMIN,
             'business_id' => $business->id,
             'status' => 'active',
+            'is_demo' => (bool) $business->is_demo,
             'must_change_password' => $request->boolean('must_change_password'),
         ]);
 

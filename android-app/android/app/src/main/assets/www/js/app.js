@@ -262,6 +262,7 @@
             '<label class="field"><span class="lbl">' + esc(t('password')) + '</span>' +
             '<input class="input" id="loginPw" type="password" placeholder="' + esc(t('password_ph')) + '" required></label>' +
             '<button class="btn brand block" type="submit" id="loginBtn">' + esc(t('sign_in')) + '</button>' +
+            '<div style="text-align:center"><button type="button" class="server-toggle" id="forgotLink">' + esc(t('forgot_password')) + '</button></div>' +
             '<div style="text-align:center"><button type="button" class="server-toggle" id="serverToggle" style="color:var(--muted)">' + esc(t('server_settings')) + '</button></div>' +
             '<div class="server-box" id="serverBox" hidden>' +
             '<label class="field" style="margin-bottom:8px"><span class="lbl">' + esc(t('api_base')) + '</span>' +
@@ -275,6 +276,7 @@
         viewEl.innerHTML = html;
 
         q('#serverToggle', viewEl).addEventListener('click', function () { q('#serverBox', viewEl).hidden = !q('#serverBox', viewEl).hidden; });
+        q('#forgotLink', viewEl).addEventListener('click', function () { sheetForgotPassword(); });
         q('#saveServerBtn', viewEl).addEventListener('click', function () {
             API.setBase(q('#apiBaseInput', viewEl).value);
             toast(t('saved'), 'ok');
@@ -860,6 +862,58 @@
         if (S.view === 'finance') { viewFinance(); }
         else if (S.view === 'home') { viewHome(); }
         else { refresh(); }
+    }
+    function sheetForgotPassword() {
+        // Step 1: request a 6-digit OTP by registered email.
+        openSheet('<h3>' + esc(t('forgot_title')) + '</h3><div id="sheetError" class="form-error" hidden></div>' +
+            '<label class="field"><span class="lbl">' + esc(t('forgot_email')) + '</span><input class="input" id="fpEmail" type="email" autocapitalize="none" autocorrect="off"></label>' +
+            '<div class="form-note" style="margin-bottom:10px">' + esc(t('password_rule')) + '</div>' +
+            '<div class="sheet-actions"><button class="btn ghost" data-action="close-sheet">' + esc(t('cancel')) + '</button>' +
+            '<button class="btn brand" id="fpSend">' + esc(t('send_code')) + '</button></div>');
+        q('#fpSend', sheetRoot).addEventListener('click', function () {
+            var email = q('#fpEmail', sheetRoot).value.trim();
+            if (!email) { sheetError(t('forgot_email')); return; }
+            var btn = q('#fpSend', sheetRoot); btn.disabled = true; btn.textContent = t('sending');
+            API.post('/auth/forgot-password', { email: email }).then(function (res) {
+                forgotOtpStep(email);
+                toast(res.message || t('send_code'), 'ok');
+            }).catch(function (err) { btn.disabled = false; btn.textContent = t('send_code'); sheetError(errMessage(err)); });
+        });
+    }
+    function forgotOtpStep(email) {
+        // Step 2: verify the OTP, then set the new password on the same screen.
+        openSheet('<h3>' + esc(t('forgot_title')) + '</h3><div id="sheetError" class="form-error" hidden></div>' +
+            '<label class="field"><span class="lbl">' + esc(t('forgot_email')) + '</span><input class="input" id="fpEmail2" type="email" value="' + esc(email) + '" autocapitalize="none" autocorrect="off"></label>' +
+            '<label class="field"><span class="lbl">' + esc(t('otp_label')) + '</span><input class="input" id="fpOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>' +
+            '<label class="field"><span class="lbl">' + esc(t('new_password')) + '</span><input class="input" id="fpPw" type="password"></label>' +
+            '<label class="field"><span class="lbl">' + esc(t('new_password_confirm')) + '</span><input class="input" id="fpPw2" type="password"></label>' +
+            '<div class="form-note" style="margin-bottom:10px">' + esc(t('password_rule')) + '</div>' +
+            '<div class="sheet-actions"><button class="btn ghost" id="fpResend">' + esc(t('resend_code')) + '</button>' +
+            '<button class="btn brand" id="fpReset">' + esc(t('reset_password')) + '</button></div>');
+        q('#fpResend', sheetRoot).addEventListener('click', function () {
+            API.post('/auth/forgot-password', { email: q('#fpEmail2', sheetRoot).value.trim() })
+                .then(function (res) { toast(res.message || t('send_code'), 'ok'); })
+                .catch(function (err) { sheetError(errMessage(err)); });
+        });
+        q('#fpReset', sheetRoot).addEventListener('click', function () {
+            var btn = q('#fpReset', sheetRoot); btn.disabled = true; btn.textContent = t('saving');
+            var email2 = q('#fpEmail2', sheetRoot).value.trim();
+            var otp = q('#fpOtp', sheetRoot).value.trim();
+            var pw = q('#fpPw', sheetRoot).value;
+            API.post('/auth/verify-otp', { email: email2, otp: otp }).then(function (res) {
+                return API.post('/auth/reset-password', {
+                    email: email2, token: res.reset_token, password: pw,
+                    password_confirmation: q('#fpPw2', sheetRoot).value
+                });
+            }).then(function (res) {
+                closeSheet();
+                toast(res.message || t('reset_done'), 'ok');
+                if (q('#loginId', viewEl)) { q('#loginId', viewEl).value = email2; }
+            }).catch(function (err) {
+                btn.disabled = false; btn.textContent = t('reset_password');
+                sheetError(errMessage(err));
+            });
+        });
     }
     function sheetPassword() {
         openSheet('<h3>' + esc(t('change_password')) + '</h3><div id="sheetError" class="form-error" hidden></div>' +

@@ -72,5 +72,8 @@ class Kernel extends HttpKernel
         'api.active' => \App\Http\Middleware\EnsureApiBusinessActive::class,
         'api.permission' => \App\Http\Middleware\EnsureApiPermission::class,
         'api.role' => \App\Http\Middleware\EnsureApiRole::class,
+        'account.active' => \App\Http\Middleware\EnsureAccountActive::class,
+        'api.account.active' => \App\Http\Middleware\EnsureApiAccountActive::class,
+        'demo.guard' => \App\Http\Middleware\DemoGuard::class,
     ];
 }

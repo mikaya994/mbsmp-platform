@@ -21,7 +21,11 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name', 'email', 'username', 'phone', 'password', 'role',
-        'business_id', 'status', 'must_change_password', 'locale',
+        'business_id', 'status', 'must_change_password', 'locale', 'is_demo',
+        'last_login_at', 'blocked_at', 'blocked_by', 'block_reason',
+        'suspended_at', 'suspended_by', 'suspend_reason',
+        'disabled_at', 'disabled_by', 'disable_reason', 'session_revoked_at',
+        'password_reset_requested_at', 'password_reset_requested_by',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -29,6 +33,13 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'must_change_password' => 'boolean',
+        'is_demo' => 'boolean',
+        'last_login_at' => 'datetime',
+        'blocked_at' => 'datetime',
+        'suspended_at' => 'datetime',
+        'disabled_at' => 'datetime',
+        'session_revoked_at' => 'datetime',
+        'password_reset_requested_at' => 'datetime',
     ];
 
     public function business(): BelongsTo
@@ -69,6 +80,49 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === 'active';
+    }
+
+    public function isDemo(): bool
+    {
+        return (bool) $this->is_demo || ($this->business && $this->business->is_demo);
+    }
+
+    public function accountStatusLabel(): string
+    {
+        return ucfirst($this->status ?: 'active');
+    }
+
+    /** Human message shown at sign-in when the account is not active. */
+    public function blockedMessage(): ?string
+    {
+        if ($this->status === 'blocked') {
+            return 'Your account has been blocked. Contact the platform administrator.' . ($this->block_reason ? ' Reason: ' . $this->block_reason : '');
+        }
+        if ($this->status === 'suspended') {
+            return 'Your account has been suspended. Contact the platform administrator.' . ($this->suspend_reason ? ' Reason: ' . $this->suspend_reason : '');
+        }
+        if ($this->status === 'disabled') {
+            return 'This account has been deactivated. Contact the platform administrator to restore access.';
+        }
+
+        return null;
+    }
+
+    public function managementHistory()
+    {
+        return $this->hasMany(AccountManagementLog::class, 'user_id')->latest('id');
+    }
+
+    /** Invalidate other web sessions (and API tokens when $revokeTokens) without logging out the current request. */
+    public function revokeSessions(bool $revokeTokens = true, bool $keepCurrentSession = false): void
+    {
+        $this->forceFill(['session_revoked_at' => now()])->save();
+        if ($revokeTokens) {
+            $this->tokens()->delete();
+        }
+        if ($keepCurrentSession && app()->bound('request') && request()->hasSession()) {
+            request()->session()->put('session_issued_at', now()->timestamp);
+        }
     }
 
     /** @return array<int, string> */
