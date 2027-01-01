@@ -2,9 +2,9 @@
 
 Two layers of verification ship with the project:
 
-1. **Automated PHPUnit tests** (12 authored feature suites = 80 tests + 2 Laravel scaffold examples) against a dedicated MySQL database `mbsmp_test` (RefreshDatabase transactions). Last full run: **82 passed, 0 failed** (incl. AccountSecurityTest 11 tests and DemoModeTest 5 tests).
-2. **Live HTTP smoke scripts** (`tests/smoke/*.ps1`) for the running app on `http://127.0.0.1:8010` (route/page checks plus real form submits, tracking, builder JSON save, report downloads) and `tests/smoke/public-demo.ps1` for the deployed HTTPS demo.
-3. **Public demo live verification** — `powershell -File tests\smoke\public-demo.ps1` against `https://mbsmp-demo.onrender.com`: 54 checks covering demo landing, quick logins, tenant isolation, DemoGuard (delete/settings → 403), OTP request → Demo Inbox → verify → reset → login, Super Admin user management (no plaintext passwords), Reset Demo Data restoring default credentials, and the mobile API. Last run: **54 passed, 0 failed**.
+1. **Automated PHPUnit tests** (12 authored feature suites = 80 tests + 2 Laravel scaffold examples) against a dedicated MySQL database `mbsmp_test` (RefreshDatabase transactions). Last full run: **82 passed, 0 failed** (incl. AccountSecurityTest 11 tests and ProductionDeliveryTest 5 tests).
+2. **Live HTTP smoke scripts** (`tests/smoke/*.ps1`) for the running app on `http://127.0.0.1:8010` (route/page checks plus real form submits, tracking, builder JSON save, report downloads).
+3. **Live production verification** — `node tests/smoke/production.mjs https://mbsmp-demo.onrender.com` (env `OWNER_PASS` = current Super Admin password, `NEW_PASS` = password to set): 76 checks covering the clean public surface (no demo banner/pages, APK download, two real businesses, Lakeside gone), owner login → forced password change, all Super Admin pages, creating real Business Admins from the console, every Business Admin page, the Google-Forms form builder, recording income, public customer request submission with PDF upload (reference + admin visibility), and logout. Last run: **76 passed, 0 failed**.
 
 ---
 
@@ -153,8 +153,8 @@ C:\xampp\php\php.exe artisan migrate:fresh --seed
 
 ```
 PHPUnit: 82 passed, 0 failed (80 authored tests in 12 feature suites + 2 scaffold examples)
-New suites: AccountSecurityTest (11: OTP request/verify/incorrect/expired/reused, resend cooldown + invalidation, change password, user directory without plaintext, block/unblock, disable/restore with records preserved, admin reset link, role isolation, audit logs, API OTP) and DemoModeTest (5: public demo + quick logins + demo super-admin isolation, DemoGuard 403s, Reset Demo Data scoped to demo + production preserved, demo inbox OTP, pages hidden when off)
-Live public smoke: tests/smoke/public-demo.ps1 against https://mbsmp-demo.onrender.com — 54 passed, 0 failed
+New suites: AccountSecurityTest (11: OTP request/verify/incorrect/expired/reused, resend cooldown + invalidation, change password, user directory without plaintext, block/unblock, disable/restore with records preserved, admin reset link, role isolation, audit logs, API OTP) and ProductionDeliveryTest (5: demo pages/banner/quick logins gone even with legacy flag, ProductionSeeder cleans samples + keeps catalogue + creates owner, owner forced to change password before console, Super Admin Email Log OTP + restriction, APK download)
+Live production smoke: node tests/smoke/production.mjs https://mbsmp-demo.onrender.com — 76 passed, 0 failed; headless Edge viewports 1366x900 and 390x844 show 0 overflow and no demo text
 Android: gradlew assembleDebug BUILD SUCCESSFUL → mbsmp-mobile-debug.apk (API base https://mbsmp-demo.onrender.com/api/v1, includes OTP forgot-password flow); node --check OK; no physical device/emulator available
 Deploy: Render free Docker web service https://mbsmp-demo.onrender.com (PHP 8.2 Apache + SQLite, HTTPS, auto-seed on first boot); .github/workflows/keepalive.yml pings /login every 10 min
 JS syntax: node --check android-app/www/js/*.js — OK

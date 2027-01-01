@@ -1,4 +1,4 @@
-name: Keep Render demo awake
+name: Keep production service awake
 
 on:
   schedule:
@@ -9,6 +9,6 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping the public demo
+      - name: Ping the production login page
         run: |
           curl -sS -L --max-time 60 -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n" https://mbsmp-demo.onrender.com/login
