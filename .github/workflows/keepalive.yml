@@ -1,14 +1,33 @@
 name: Keep production service awake
 
+# Render free instances sleep after 15 min idle. GitHub schedules are often
+# delayed by 1-3 h on quiet repositories, so a single ping per run is not
+# enough: each run pings every 9 min for ~5 h 20 m, then leaves a ~20 min
+# sleep window (keeps monthly instance-hours under Render's 750 h cap).
+# The hourly schedule only queues the next run; concurrency makes it start
+# as soon as the previous one ends.
+
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '0 * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     steps:
-      - name: Ping the production login page
+      - name: Ping production every 9 minutes for ~5 h 20 m
         run: |
-          curl -sS -L --max-time 60 -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n" https://mbsmp-demo.onrender.com/login
+          end=$((SECONDS + 320*60))
+          while [ $SECONDS -lt $end ]; do
+            code=$(curl -sS -L --max-time 90 -o /dev/null -w "%{http_code}" https://mbsmp-demo.onrender.com/login || true)
+            echo "$(date -u +%FT%TZ) HTTP ${code:-000}"
+            sleep 540
+          done
+      - name: Sleep window (lets Render free instance idle before next run)
+        run: sleep 1200
