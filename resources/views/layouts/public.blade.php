@@ -50,7 +50,6 @@
     @stack('styles')
 </head>
 <body class="pub-body">
-@include('partials.demo-banner')
 @if ($isPreview)
     <div class="pub-preview-banner">
         <i class="bi bi-eye me-1"></i><strong>{{ __('app.public.preview_mode') }}</strong> — {{ __('app.public.preview_note') }}

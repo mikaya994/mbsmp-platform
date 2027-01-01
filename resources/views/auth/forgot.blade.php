@@ -14,8 +14,5 @@
     </form>
     <div class="text-center small mt-3">
         <a href="{{ route('login') }}">Back to sign in</a>
-        @if (\App\Services\DemoService::enabled())
-            · <a href="{{ route('demo.inbox') }}">Demo inbox (view sent codes)</a>
-        @endif
     </div>
 @endsection

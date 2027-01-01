@@ -52,7 +52,7 @@
             <tbody>
             @forelse ($users as $user)
                 <tr>
-                    <td><div class="fw-semibold">{{ $user->name }}</div>@if ($user->is_demo)<span class="badge bg-warning text-dark">DEMO</span>@endif</td>
+                    <td><div class="fw-semibold">{{ $user->name }}</div></td>
                     <td><code>{{ $user->username ?: '—' }}</code></td>
                     <td class="small">{{ $user->email }}</td>
                     <td class="small">{{ __('app.roles.' . $user->role) }}</td>

@@ -25,8 +25,5 @@
     <div class="text-center small mt-2">
         <a href="{{ route('password.request') }}">Use a different email</a> ·
         <a href="{{ route('login') }}">Back to sign in</a>
-        @if (\App\Services\DemoService::enabled())
-            · <a href="{{ route('demo.inbox') }}">Demo inbox</a>
-        @endif
     </div>
 @endsection

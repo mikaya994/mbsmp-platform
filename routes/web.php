@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\CronController;
-use App\Http\Controllers\DemoController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordChangeController;
@@ -18,9 +17,16 @@ use Illuminate\Support\Facades\Route;
 | Public business slug pattern (reserved first segments are excluded)
 |--------------------------------------------------------------------------
 */
-Route::pattern('business', '(?!(?:cron|admin|demo)$|super-admin$|login$|logout$|forgot-password$|reset-password$|account$|notifications$|email$|api$|vendor$|storage$|uploads$)[a-z0-9][a-z0-9-]*');
+Route::pattern('business', '(?!(?:cron|admin|demo|download)$|super-admin$|login$|logout$|forgot-password$|reset-password$|account$|notifications$|email$|api$|vendor$|storage$|uploads$)[a-z0-9][a-z0-9-]*');
 
 Route::get('/', [Site\SiteController::class, 'landing'])->name('home');
+
+/* Public Android app download (the built APK shipped in public/downloads). */
+Route::get('download/android', function () {
+    $file = public_path('downloads/mbsmp-android.apk');
+    abort_unless(is_file($file), 404);
+    return response()->download($file, 'mbsmp-android.apk', ['Content-Type' => 'application/vnd.android.package-archive']);
+})->name('download.android');
 
 /* Shared-hosting cron fallback: GET /cron/run?token=<CRON_TOKEN> (disabled when CRON_TOKEN is empty). */
 Route::get('cron/run', [CronController::class, 'run'])->name('cron.run');
@@ -38,13 +44,6 @@ Route::middleware('guest')->group(function () {
     Route::post('reset-password', [ResetPasswordController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
 });
 Route::post('logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
-
-/* ------------------------------- Public demo environment ------------------------------- */
-Route::prefix('demo')->name('demo.')->group(function () {
-    Route::get('/', [DemoController::class, 'index'])->name('index');
-    Route::get('inbox', [DemoController::class, 'inbox'])->name('inbox');
-    Route::post('login/{role}', [DemoController::class, 'login'])->middleware('throttle:20,1')->name('login');
-});
 
 /* ------------------------------- Shared account security ------------------------------- */
 Route::middleware(['auth', 'account.active'])->group(function () {
@@ -68,9 +67,8 @@ Route::prefix('super-admin')->name('superadmin.')->middleware(['auth', 'account.
     Route::post('users/{user}/restore', [SA\UserController::class, 'restore'])->name('users.restore');
     Route::post('users/{user}/send-reset', [SA\UserController::class, 'sendReset'])->name('users.send-reset');
 
-    // Demo environment management (Reset Demo Data — Super Admin only)
-    Route::get('demo', [SA\DemoController::class, 'index'])->name('demo.index');
-    Route::post('demo/reset', [SA\DemoController::class, 'reset'])->name('demo.reset');
+    // Outgoing security / notification e-mail log (OTP codes etc. when MAIL_MAILER=log)
+    Route::get('mail-log', [SA\MailLogController::class, 'index'])->name('mail-log.index');
 
     Route::resource('businesses', SA\BusinessController::class)->except(['destroy']);
     Route::post('businesses/{business}/activate', [SA\BusinessController::class, 'activate'])->name('businesses.activate');

@@ -1,12 +1,11 @@
-@extends('layouts.demo')
-@section('title', 'Demo Email Inbox')
+@extends('layouts.app')
+@section('title', 'Email Log')
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+<div class="page-header">
     <div>
-        <h1 class="h4 fw-bold mb-1"><i class="bi bi-envelope-open me-1"></i>Demo Email Inbox</h1>
-        <div class="small text-secondary">Account security emails (OTP codes, password changes, status changes) sent by the platform. In production these go to real inboxes via SMTP.</div>
+        <h1>Email Log</h1>
+        <div class="lead-sm">Security codes (password reset OTP) and account notifications sent by the platform. When real SMTP is configured these also arrive in the recipient's inbox.</div>
     </div>
-    <a href="{{ route('demo.index') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Demo home</a>
 </div>
 @forelse ($emails as $mail)
     <div class="card shadow-soft mb-2">

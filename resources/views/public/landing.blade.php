@@ -57,7 +57,7 @@
 <footer class="pub-footer">
     <div class="container d-flex flex-wrap justify-content-between gap-2 small">
         <span>&copy; {{ date('Y') }} {{ $platformName }}. All rights reserved.</span>
-        <span>Business owners and staff: <a href="{{ route('login') }}">sign in here</a>.</span>
+        <span>Business owners and staff: <a href="{{ route('login') }}">sign in here</a> · <a href="{{ route('download.android') }}">Android app (APK)</a>.</span>
     </div>
 </footer>
 <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>

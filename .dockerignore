@@ -21,4 +21,3 @@ bootstrap/cache/*.php
 tests
 docs/screenshots
 *.zip
-*.apk

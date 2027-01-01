@@ -16,7 +16,13 @@ class DatabaseSeeder extends Seeder
             BusinessCSeeder::class,
         ]);
 
-        if ($this->command) {
+        // Production deployments start clean: sample accounts/transactions are removed,
+        // the service catalogue is kept and the real Super Admin account is created.
+        if (app()->environment('production')) {
+            $this->call(ProductionSeeder::class);
+        }
+
+        if ($this->command && ! app()->environment('production')) {
             $this->command->info('');
             $this->command->info('=== Development credentials (MBSMP) ===');
             $this->command->info('Super Admin           : superadmin@mbsmp.test / superadmin / SuperAdmin@123');

@@ -26,7 +26,7 @@ class MetaController extends Controller
                 ->values()->all(),
             'locales' => collect(Locale::SUPPORTED)->map(fn ($label, $code) => ['value' => $code, 'label' => $label])->values()->all(),
             'app' => ['name' => config('app.name'), 'version' => '1.1.0'],
-            'demo_mode' => \App\Services\DemoService::enabled(),
+            'demo_mode' => false,
         ];
     }
 

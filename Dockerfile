@@ -32,7 +32,7 @@ ENV APP_ENV=production \
     QUEUE_CONNECTION=sync \
     FILESYSTEM_DISK=local \
     MAIL_MAILER=log \
-    DEMO_MODE=true
+    DEMO_MODE=false
 
 EXPOSE 8080
 

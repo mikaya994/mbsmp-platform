@@ -16,7 +16,13 @@ services:
       - key: APP_URL
         sync: false
       - key: DEMO_MODE
-        value: "true"
+        value: "false"
+      - key: OWNER_EMAIL
+        sync: false
+      - key: OWNER_USERNAME
+        sync: false
+      - key: OWNER_PASSWORD
+        sync: false
       - key: SESSION_SECURE_COOKIE
         value: "true"
       - key: MAIL_MAILER
