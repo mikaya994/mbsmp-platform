@@ -49,6 +49,28 @@ class AuthAndAccessTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_login_accepts_username_in_any_case_and_pasted_password_with_spaces()
+    {
+        $super = $this->makeSuperAdmin();
+
+        $this->post('/login', ['login' => strtoupper($super->username), 'password' => 'SuperAdmin@123'])
+            ->assertRedirect(route('superadmin.dashboard'));
+        $this->assertAuthenticatedAs($super);
+        $this->post('/logout');
+
+        $this->post('/login', ['login' => ' ' . $super->username . ' ', 'password' => '  SuperAdmin@123  '])
+            ->assertRedirect(route('superadmin.dashboard'));
+        $this->assertAuthenticatedAs($super);
+    }
+
+    public function test_login_page_has_a_show_password_toggle()
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('id="togglePassword"', false)
+            ->assertSee('bi bi-eye', false);
+    }
+
     public function test_login_is_throttled_after_repeated_failures()
     {
         [$business, $admin] = $this->makeBusiness('Throttle Co');

@@ -43,8 +43,15 @@ class LoginController extends Controller
 
         $remember = $request->boolean('remember');
         $candidate = User::where($field, $login)->first();
+        if (! $candidate && $field === 'username') {
+            // Usernames are matched case-insensitively (e.g. "SuperAdmin" finds "superadmin").
+            $candidate = User::whereRaw('LOWER(username) = ?', [mb_strtolower($login)])->first();
+        }
+        // Tolerate passwords pasted with leading/trailing spaces before rejecting them.
+        $supplied = $credentials['password'];
+        $passwordMatches = $candidate && (Hash::check($supplied, $candidate->password) || Hash::check(trim($supplied), $candidate->password));
 
-        if ($candidate && Hash::check($credentials['password'], $candidate->password)) {
+        if ($candidate && $passwordMatches) {
             if ($candidate->status !== 'active') {
                 RateLimiter::hit($throttleKey, 60);
                 ActivityLogger::log('auth.login_blocked', 'Sign-in refused for ' . $login . ' (account ' . $candidate->status . ')');
