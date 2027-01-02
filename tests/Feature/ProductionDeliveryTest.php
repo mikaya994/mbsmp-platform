@@ -155,4 +155,24 @@ class ProductionDeliveryTest extends TestCase
         $this->assertStringContainsString('application/vnd.android.package-archive', (string) $response->headers->get('Content-Type'));
         $this->assertStringContainsString('mbsmp-android.apk', (string) $response->headers->get('Content-Disposition'));
     }
+
+    public function test_home_alias_redirects_guests_to_landing_and_users_to_their_dashboard(): void
+    {
+        $this->get('/home')->assertRedirect('/');
+
+        [$biz, $admin] = $this->makeBusiness('Home Alias Co');
+        $this->actingAs($admin)->get('/home')->assertRedirect(route('admin.dashboard'));
+
+        $super = $this->makeSuperAdmin();
+        $this->actingAs($super)->get('/home')->assertRedirect(route('superadmin.dashboard'));
+    }
+
+    public function test_signed_in_user_opening_login_is_sent_to_dashboard_not_home_404(): void
+    {
+        [$biz, $admin] = $this->makeBusiness('Login Redirect Co');
+        $this->actingAs($admin)->get('/login')->assertRedirect(route('admin.dashboard'));
+
+        $super = $this->makeSuperAdmin();
+        $this->actingAs($super)->get('/login')->assertRedirect(route('superadmin.dashboard'));
+    }
 }

@@ -21,6 +21,17 @@ Route::pattern('business', '(?!(?:cron|admin|demo|download)$|super-admin$|login$
 
 Route::get('/', [Site\SiteController::class, 'landing'])->name('home');
 
+// Friendly alias: /home sends guests to the landing page and signed-in users to their dashboard.
+Route::get('/home', function () {
+    $user = \Illuminate\Support\Facades\Auth::user();
+
+    if ($user) {
+        return redirect()->route($user->isSuperAdmin() ? 'superadmin.dashboard' : 'admin.dashboard');
+    }
+
+    return redirect('/');
+});
+
 /* Public Android app download (the built APK shipped in public/downloads). */
 Route::get('download/android', function () {
     $file = public_path('downloads/mbsmp-android.apk');
