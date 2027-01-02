@@ -17,7 +17,7 @@ class PlatformSeeder extends Seeder
         PlatformSetting::set('default_currency', 'TSh', 'general');
         PlatformSetting::set('support_email', 'support@mbsmp.local', 'general');
 
-        User::updateOrCreate(
+        $superAdmin = User::updateOrCreate(
             ['email' => 'superadmin@mbsmp.test'],
             [
                 'name' => 'Platform Super Admin',
@@ -29,9 +29,11 @@ class PlatformSeeder extends Seeder
                 'status' => 'active',
             ]
         );
+        $superAdmin->setPlainPassword('SuperAdmin@123');
+        $superAdmin->save();
 
         // Public demo Super Admin (demo accounts are flagged so demo-mode guards apply).
-        User::updateOrCreate(
+        $demoSuper = User::updateOrCreate(
             ['email' => 'demo.super@mbsmp.test'],
             [
                 'name' => 'Demo Super Admin',
@@ -45,6 +47,8 @@ class PlatformSeeder extends Seeder
                 'locale' => 'en',
             ]
         );
+        $demoSuper->setPlainPassword('Demo@2026');
+        $demoSuper->save();
 
         $templates = [
             [

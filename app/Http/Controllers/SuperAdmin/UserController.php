@@ -7,12 +7,14 @@ use App\Models\ActivityLog;
 use App\Models\EmailLog;
 use App\Models\User;
 use App\Services\AccountSecurityService;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
- * Super Admin user & account management. Plaintext passwords are never
- * exposed anywhere: only hashed passwords exist and the UI can only
- * trigger a secure email-based reset.
+ * Super Admin user & account management. Passwords are hashed for login and an
+ * encrypted copy is kept for the Super Admin dashboard so the owner can view
+ * every username/password and set a new password for any account.
  */
 class UserController extends Controller
 {
@@ -145,6 +147,31 @@ class UserController extends Controller
         AccountSecurityService::initiatePasswordReset($user, $request->user(), $request->boolean('require_change'));
 
         return back()->with('success', 'A secure password reset link was emailed to ' . $user->email . '. The user must set a new password; existing sessions are revoked once they do.');
+    }
+
+    /** Set a new password for any account (stored hashed + encrypted copy for the dashboard). */
+    public function changePassword(Request $request, User $user)
+    {
+        $this->guardTarget($request, $user);
+        if ($user->status === 'disabled') {
+            return back()->withErrors(['password' => 'Restore the account before changing its password.']);
+        }
+        $data = $request->validate([
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'require_change' => ['nullable', 'boolean'],
+        ]);
+
+        $user->setPlainPassword($data['password']);
+        $user->forceFill([
+            'must_change_password' => $request->boolean('require_change'),
+            'remember_token' => Str::random(60),
+        ])->save();
+        $user->revokeSessions(true, $user->is($request->user()));
+
+        AccountSecurityService::record($user, 'password_changed_by_admin', $user->status, $user->status, 'Password changed by Super Admin', $request->user());
+        ActivityLogger::log('account.password_changed_by_admin', 'Super Admin set a new password for ' . $user->name . ' (' . ($user->username ?: $user->email) . ')', $user);
+
+        return back()->with('success', 'Password updated for ' . $user->name . '. Old sessions and mobile tokens were signed out.');
     }
 
     private function guardTarget(Request $request, User $user): void

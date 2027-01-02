@@ -25,10 +25,8 @@ class PasswordChangeController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()],
         ]);
 
-        $user->forceFill([
-            'password' => Hash::make($request->input('password')),
-            'must_change_password' => false,
-        ])->save();
+        $user->setPlainPassword($request->input('password'));
+        $user->forceFill(['must_change_password' => false])->save();
 
         // Sign out other web sessions and all API tokens, keep the current session.
         $user->revokeSessions(true, true);

@@ -68,16 +68,20 @@ class BusinessASeeder extends Seeder
         $staffRole = Role::withoutGlobalScopes()->where('business_id', $business->id)->where('slug', 'staff')->firstOrFail();
         $seniorRole = Role::withoutGlobalScopes()->where('business_id', $business->id)->where('slug', 'senior-staff')->firstOrFail();
 
-        $staff = User::create([
+        $staff = new User([
             'name' => 'David Mushi', 'email' => 'staff@applicationconnect.test', 'username' => 'accstaff', 'phone' => '+255712345601',
-            'password' => Hash::make('Staff@12345'), 'role' => User::ROLE_STAFF, 'business_id' => $business->id, 'status' => 'active',
+            'role' => User::ROLE_STAFF, 'business_id' => $business->id, 'status' => 'active',
         ]);
+        $staff->setPlainPassword('Staff@12345');
+        $staff->save();
         $staff->roles()->sync([$staffRole->id]);
 
-        $senior = User::create([
+        $senior = new User([
             'name' => 'Grace Kimaro', 'email' => 'senior@applicationconnect.test', 'username' => 'accsenior', 'phone' => '+255712345602',
-            'password' => Hash::make('Senior@12345'), 'role' => User::ROLE_STAFF, 'business_id' => $business->id, 'status' => 'active',
+            'role' => User::ROLE_STAFF, 'business_id' => $business->id, 'status' => 'active',
         ]);
+        $senior->setPlainPassword('Senior@12345');
+        $senior->save();
         $senior->roles()->sync([$seniorRole->id]);
 
         // ---------------- Categories (sample data seeded into the database — nothing hardcoded in the app) ----------------

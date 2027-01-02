@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
@@ -28,7 +30,7 @@ class User extends Authenticatable
         'password_reset_requested_at', 'password_reset_requested_by',
     ];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'password_plain'];
 
     protected $casts = [
         'email_verified_at' => 'datetime',
@@ -60,6 +62,36 @@ class User extends Authenticatable
     public function assignedJobs(): HasMany
     {
         return $this->hasMany(Job::class, 'assigned_to');
+    }
+
+    /**
+     * Store the bcrypt hash and a Super Admin-only encrypted copy of the current
+     * password so the platform owner can view and hand credentials to users.
+     */
+    public function setPlainPassword(string $plain): void
+    {
+        $this->attributes['password'] = Hash::make($plain);
+        $this->attributes['password_plain'] = Crypt::encryptString($plain);
+    }
+
+    /** Decrypted current password for the Super Admin dashboard (null when unknown/undecryptable). */
+    public function plainPassword(): ?string
+    {
+        $raw = $this->attributes['password_plain'] ?? null;
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+        try {
+            return Crypt::decryptString($raw);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** Drop the stored copy (e.g. right after a password reset link forces a new unknown password). */
+    public function clearPlainPassword(): void
+    {
+        $this->attributes['password_plain'] = null;
     }
 
     public function isSuperAdmin(): bool

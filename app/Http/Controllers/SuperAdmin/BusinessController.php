@@ -182,18 +182,19 @@ class BusinessController extends Controller
             'must_change_password' => ['nullable', 'boolean'],
         ]);
 
-        $admin = User::create([
+        $admin = new User([
             'name' => $data['name'],
             'email' => $data['email'],
             'username' => $data['username'],
             'phone' => $data['phone'] ?? null,
-            'password' => Hash::make($data['password']),
             'role' => User::ROLE_BUSINESS_ADMIN,
             'business_id' => $business->id,
             'status' => 'active',
             'is_demo' => (bool) $business->is_demo,
             'must_change_password' => $request->boolean('must_change_password'),
         ]);
+        $admin->setPlainPassword($data['password']);
+        $admin->save();
 
         ActivityLogger::log('business_admin.created', 'Business Admin account ' . $admin->email . ' created for "' . $business->name . '"', $business, [], $business->id);
         NotificationService::notify($admin, 'admin_created', 'Business Admin account created', 'You have been added as a Business Admin for ' . $business->name . '.', [], route('admin.dashboard'), $business->id, ['internal', 'mail']);

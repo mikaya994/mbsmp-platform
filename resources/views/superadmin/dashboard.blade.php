@@ -75,6 +75,41 @@
             </div>
         </div>
         <div class="card shadow-soft mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-key me-1"></i>Accounts, usernames &amp; passwords</span>
+                <a href="{{ route('superadmin.users.index') }}" class="btn btn-sm btn-outline-secondary">All accounts</a>
+            </div>
+            <div class="table-responsive" style="max-height:420px;overflow-y:auto">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Account</th><th>Username</th><th>Password</th><th></th></tr></thead>
+                    <tbody>
+                    @forelse ($accounts as $acc)
+                        @php($accPw = $acc->plainPassword())
+                        <tr>
+                            <td class="small">
+                                <div class="fw-semibold">{{ $acc->name }}</div>
+                                <div class="text-secondary">{{ __('app.roles.' . $acc->role) }} · {{ $acc->business ? $acc->business->name : 'Platform' }}</div>
+                            </td>
+                            <td class="small"><code>{{ $acc->username ?: '—' }}</code></td>
+                            <td class="small text-nowrap">
+                                @if ($accPw !== null)
+                                    <code class="sa-pw" data-pw="{{ $accPw }}" style="display:inline-block">••••••••</code>
+                                    <button type="button" class="btn btn-sm btn-light sa-pw-toggle" title="Show / hide password"><i class="bi bi-eye"></i></button>
+                                    <button type="button" class="btn btn-sm btn-light sa-pw-copy" data-pw="{{ $accPw }}" title="Copy password"><i class="bi bi-clipboard"></i></button>
+                                @else
+                                    <span class="badge bg-secondary">Not recorded</span>
+                                @endif
+                            </td>
+                            <td class="text-end"><a href="{{ route('superadmin.users.show', $acc) }}#set-password" class="btn btn-sm btn-outline-secondary" title="Change password"><i class="bi bi-key"></i></a></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="small text-secondary p-3">No accounts yet.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card shadow-soft mb-4">
             <div class="card-header"><i class="bi bi-exclamation-triangle me-1"></i>Expiring within 14 days</div>
             <ul class="list-group list-group-flush">
                 @forelse ($report['expiring_soon'] as $biz)
@@ -104,6 +139,29 @@
 </div>
 @endsection
 @push('scripts')
+<script>
+document.addEventListener('click', function (ev) {
+    var toggle = ev.target.closest('.sa-pw-toggle');
+    if (toggle) {
+        var code = toggle.parentElement.querySelector('.sa-pw');
+        var icon = toggle.querySelector('i');
+        if (!code) return;
+        var showing = code.dataset.shown === '1';
+        code.textContent = showing ? '••••••••' : code.dataset.pw;
+        code.dataset.shown = showing ? '0' : '1';
+        if (icon) icon.className = showing ? 'bi bi-eye' : 'bi bi-eye-slash';
+        return;
+    }
+    var copy = ev.target.closest('.sa-pw-copy');
+    if (copy) {
+        var pw = copy.dataset.pw || '';
+        var icon = copy.querySelector('i');
+        var done = function () { if (icon) icon.className = 'bi bi-check2'; setTimeout(function () { if (icon) icon.className = 'bi bi-clipboard'; }, 1500); };
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(pw).then(done, function () { window.prompt('Copy password:', pw); }); }
+        else { window.prompt('Copy password:', pw); }
+    }
+});
+</script>
 <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
 <script>
 new Chart(document.getElementById('regChart'), {

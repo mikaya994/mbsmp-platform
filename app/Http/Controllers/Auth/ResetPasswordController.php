@@ -40,8 +40,8 @@ class ResetPasswordController extends Controller
                 ->withErrors(['email' => 'This password reset link is invalid or has expired. Please request a new code.']);
         }
 
+        $user->setPlainPassword($data['password']);
         $user->forceFill([
-            'password' => Hash::make($data['password']),
             'remember_token' => Str::random(60),
             'must_change_password' => false,
         ])->save();

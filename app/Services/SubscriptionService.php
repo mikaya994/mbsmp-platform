@@ -51,17 +51,18 @@ class SubscriptionService
                 'published_at' => now(),
             ]);
 
-            $admin = User::create([
+            $admin = new User([
                 'name' => $data['admin_name'],
                 'email' => $data['admin_email'],
                 'username' => $data['admin_username'],
                 'phone' => $data['admin_phone'] ?? null,
-                'password' => Hash::make($data['admin_password']),
                 'role' => User::ROLE_BUSINESS_ADMIN,
                 'business_id' => $business->id,
                 'status' => 'active',
                 'must_change_password' => ! empty($data['must_change_password']),
             ]);
+            $admin->setPlainPassword($data['admin_password']);
+            $admin->save();
 
             if (! empty($data['starter_roles'])) {
                 self::createStarterRoles($business);

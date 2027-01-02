@@ -122,12 +122,11 @@ class ProductionSeeder extends Seeder
             PlatformSetting::set('support_email', $ownerEmail, 'general');
 
             // 5) The owner's real Super Admin account (forced password change on first login).
-            User::create([
+            $owner = new User([
                 'name' => $ownerName,
                 'email' => $ownerEmail,
                 'username' => $ownerUsername,
                 'phone' => null,
-                'password' => Hash::make($ownerPassword),
                 'role' => User::ROLE_SUPER_ADMIN,
                 'business_id' => null,
                 'status' => 'active',
@@ -136,6 +135,8 @@ class ProductionSeeder extends Seeder
                 'is_demo' => false,
                 'email_verified_at' => now(),
             ]);
+            $owner->setPlainPassword($ownerPassword);
+            $owner->save();
         });
 
         if ($generated) {

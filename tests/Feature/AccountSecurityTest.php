@@ -162,22 +162,91 @@ class AccountSecurityTest extends TestCase
         ])->assertSessionHasErrors('current_password');
     }
 
-    public function test_super_admin_views_usernames_and_details_but_never_plaintext_passwords(): void
+    public function test_super_admin_sees_every_username_and_stored_password_but_never_the_hash(): void
     {
         $super = $this->makeSuperAdmin();
         [$biz, $admin] = $this->makeBusiness('Visible Business');
+        $staff = $this->makeStaff($biz, [], ['password' => Hash::make('Staff@12345', ['rounds' => 4])]);
 
         $index = $this->actingAs($super)->get('/super-admin/users?q=' . urlencode($admin->username));
         $index->assertOk()->assertSee($admin->username)->assertSee($admin->email)->assertSee('Visible Business')
-            ->assertSee('Hashed')->assertSee('Password')->assertDontSee('Admin@12345')->assertDontSee('$2y$');
+            ->assertSee('Admin@12345')->assertSee('data-pw="Admin@12345"', false)->assertDontSee('$2y$');
 
         $this->actingAs($super)->get('/super-admin/users?status=blocked&role=staff')->assertOk();
         $this->actingAs($super)->get('/super-admin/users?business_id=' . $biz->id)->assertOk()->assertSee($admin->username);
 
         $show = $this->actingAs($super)->get('/super-admin/users/' . $admin->id);
         $show->assertOk()->assertSee($admin->username)->assertSee($admin->email)
-            ->assertSee('Hashed — never viewable')->assertDontSee('Admin@12345')->assertDontSee('$2y$')
-            ->assertSee('Account management');
+            ->assertSee('Admin@12345')->assertSee('Set a new password')
+            ->assertDontSee('$2y$')->assertSee('Account management');
+
+        $dashboard = $this->actingAs($super)->get('/super-admin');
+        $dashboard->assertOk()->assertSee('Accounts, usernames &amp; passwords', false)
+            ->assertSee($admin->username)->assertSee('Admin@12345')->assertDontSee('$2y$');
+
+        // Staff without a recorded copy still appear, flagged as not recorded.
+        $this->assertNull($staff->fresh()->plainPassword());
+        $this->actingAs($super)->get('/super-admin/users/' . $staff->id)->assertOk()->assertSee('Not recorded');
+    }
+
+    public function test_super_admin_can_set_a_new_password_for_any_account_and_it_shows_in_the_dashboard(): void
+    {
+        $super = $this->makeSuperAdmin();
+        [$biz, $admin] = $this->makeBusiness('Password Business', [], ['password' => Hash::make('Admin@12345', ['rounds' => 4])]);
+        $admin->createToken('android');
+
+        $this->actingAs($super)->post('/super-admin/users/' . $admin->id . '/password', [
+            'password' => 'short', 'password_confirmation' => 'short',
+        ])->assertSessionHasErrors('password');
+
+        $this->actingAs($super)->post('/super-admin/users/' . $admin->id . '/password', [
+            'password' => 'ResetByOwner@2026', 'password_confirmation' => 'ResetByOwner@2026', 'require_change' => '1',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $admin->refresh();
+        $this->assertTrue(Hash::check('ResetByOwner@2026', $admin->password));
+        $this->assertSame('ResetByOwner@2026', $admin->plainPassword());
+        $this->assertTrue($admin->must_change_password);
+        $this->assertNotNull($admin->session_revoked_at);
+        $this->assertSame(0, $admin->tokens()->count(), 'Mobile tokens are revoked when the owner resets a password');
+        $this->assertTrue(AccountManagementLog::where('user_id', $admin->id)->where('action', 'password_changed_by_admin')->exists());
+        $this->assertTrue(ActivityLog::where('action', 'account.password_changed_by_admin')->exists());
+
+        $this->actingAs($super)->get('/super-admin/users?q=' . urlencode($admin->username))
+            ->assertOk()->assertSee('ResetByOwner@2026')->assertDontSee('Admin@12345');
+        $this->actingAs($super)->get('/super-admin/users/' . $admin->id)->assertOk()->assertSee('ResetByOwner@2026');
+
+        // Only Super Admins may use this endpoint.
+        $other = $this->makeStaff($biz);
+        $this->actingAs($other)->post('/super-admin/users/' . $super->id . '/password', [
+            'password' => 'Hijack@20261', 'password_confirmation' => 'Hijack@20261',
+        ])->assertForbidden();
+        $this->assertFalse(Hash::check('Hijack@20261', $super->fresh()->password));
+    }
+
+    public function test_passwords_set_through_normal_flows_stay_visible_and_synced_for_the_super_admin(): void
+    {
+        $super = $this->makeSuperAdmin();
+        [$biz, $admin] = $this->makeBusiness('Sync Business', [], ['password' => Hash::make('Admin@12345', ['rounds' => 4])]);
+
+        // Business Admin creates a staff account in the UI.
+        $this->actingAs($admin)->post('/admin/staff', [
+            'name' => 'New Staff', 'email' => 'newstaff@sync.test', 'username' => 'newstaffsync',
+            'password' => 'StaffPass@2026', 'password_confirmation' => 'StaffPass@2026', 'status' => 'active',
+        ])->assertRedirect(route('admin.staff.index'));
+        $staff = User::where('username', 'newstaffsync')->firstOrFail();
+        $this->assertSame('StaffPass@2026', $staff->plainPassword());
+
+        // Staff changes their own password from Account settings → encrypted copy follows.
+        $this->actingAs($staff)->put('/admin/account/password', [
+            'current_password' => 'StaffPass@2026', 'password' => 'OwnChoice@2026', 'password_confirmation' => 'OwnChoice@2026',
+        ])->assertRedirect();
+        $this->assertSame('OwnChoice@2026', $staff->fresh()->plainPassword());
+        $this->assertTrue(Hash::check('OwnChoice@2026', $staff->fresh()->password));
+
+        $this->actingAs($super)->get('/super-admin/users?q=newstaffsync')
+            ->assertOk()->assertSee('OwnChoice@2026')->assertSee('newstaffsync')
+            ->assertDontSee('StaffPass@2026')->assertDontSee('$2y$');
     }
 
     public function test_super_admin_can_block_and_unblock_and_blocked_user_loses_access(): void

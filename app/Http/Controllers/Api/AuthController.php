@@ -120,10 +120,8 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user->forceFill([
-            'password' => Hash::make($data['password']),
-            'must_change_password' => false,
-        ])->save();
+        $user->setPlainPassword($data['password']);
+        $user->forceFill(['must_change_password' => false])->save();
 
         $currentId = $request->user()->currentAccessToken() ? $request->user()->currentAccessToken()->id : null;
         $user->revokeSessions(false, true);
@@ -191,10 +189,8 @@ class AuthController extends Controller
             return response()->json(['message' => 'This password reset token is invalid or has expired.'], 422);
         }
 
-        $user->forceFill([
-            'password' => Hash::make($data['password']),
-            'must_change_password' => false,
-        ])->save();
+        $user->setPlainPassword($data['password']);
+        $user->forceFill(['must_change_password' => false])->save();
         OtpService::consumeResetToken($email);
         $user->revokeSessions(true);
         AccountSecurityService::record($user, 'password_reset_completed', $user->status, $user->status, 'Password reset completed via mobile API', null);

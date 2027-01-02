@@ -2,7 +2,7 @@
 @section('title', 'Users & Accounts')
 @section('content')
 <div class="page-header">
-    <div><h1>Users &amp; Accounts</h1><div class="lead-sm">Every registered user across the platform. Passwords are stored securely hashed and are never visible to anyone.</div></div>
+    <div><h1>Users &amp; Accounts</h1><div class="lead-sm">Every registered account across the platform with its username and current password. Click the eye to reveal, copy it, or open <strong>Manage</strong> to set a new password.</div></div>
 </div>
 <div class="d-flex flex-wrap gap-2 mb-3">
     @foreach (['all' => 'All', 'active' => 'Active', 'blocked' => 'Blocked', 'suspended' => 'Suspended', 'disabled' => 'Disabled'] as $key => $label)
@@ -60,8 +60,22 @@
                     <td class="small text-nowrap">{{ $user->created_at ? $user->created_at->format('M d, Y') : '—' }}</td>
                     <td class="small text-nowrap">{{ $user->last_login_at ? $user->last_login_at->format('M d, Y H:i') : 'Never' }}</td>
                     <td><span class="badge bg-{{ $user->status === 'active' ? 'success' : ($user->status === 'disabled' ? 'secondary' : 'danger') }}">{{ ucfirst($user->status) }}</span></td>
-                    <td><span class="badge bg-dark">Hashed — hidden</span></td>
-                    <td class="text-end"><a href="{{ route('superadmin.users.show', $user) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-gear me-1"></i>Manage</a></td>
+                    <td class="text-nowrap">
+                        @php($plain = $user->plainPassword())
+                        @if ($plain !== null)
+                            <span class="d-inline-flex align-items-center gap-1">
+                                <code class="sa-pw" data-pw="{{ $plain }}" style="min-width:84px;display:inline-block">••••••••</code>
+                                <button type="button" class="btn btn-sm btn-light sa-pw-toggle" title="Show / hide password" aria-label="Show or hide password"><i class="bi bi-eye"></i></button>
+                                <button type="button" class="btn btn-sm btn-light sa-pw-copy" data-pw="{{ $plain }}" title="Copy password" aria-label="Copy password"><i class="bi bi-clipboard"></i></button>
+                            </span>
+                        @else
+                            <span class="badge bg-secondary" title="Password was set before this feature existed">Not recorded</span>
+                        @endif
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ route('superadmin.users.show', $user) }}#set-password" class="btn btn-sm btn-outline-secondary" title="Change password"><i class="bi bi-key"></i></a>
+                        <a href="{{ route('superadmin.users.show', $user) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-gear me-1"></i>Manage</a>
+                    </td>
                 </tr>
             @empty
                 <tr><td colspan="10"><div class="empty-state"><i class="bi bi-people"></i><h5>No users found</h5><p class="mb-0">Try different filters.</p></div></td></tr>
@@ -71,4 +85,34 @@
     </div>
 </div>
 <div class="mt-3">{{ $users->links() }}</div>
+<script>
+document.addEventListener('click', function (ev) {
+    var toggle = ev.target.closest('.sa-pw-toggle');
+    if (toggle) {
+        var code = toggle.parentElement.querySelector('.sa-pw');
+        var icon = toggle.querySelector('i');
+        if (!code) return;
+        var showing = code.dataset.shown === '1';
+        code.textContent = showing ? '••••••••' : code.dataset.pw;
+        code.dataset.shown = showing ? '0' : '1';
+        if (icon) icon.className = showing ? 'bi bi-eye' : 'bi bi-eye-slash';
+        return;
+    }
+    var copy = ev.target.closest('.sa-pw-copy');
+    if (copy) {
+        var pw = copy.dataset.pw || '';
+        var done = function () {
+            var icon = copy.querySelector('i');
+            if (icon) icon.className = 'bi bi-check2';
+            if (window.bootstrap && bootstrap.Toast) { /* silent */ }
+            setTimeout(function () { if (icon) icon.className = 'bi bi-clipboard'; }, 1500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(pw).then(done, function () { window.prompt('Copy password:', pw); });
+        } else {
+            window.prompt('Copy password:', pw);
+        }
+    }
+});
+</script>
 @endsection

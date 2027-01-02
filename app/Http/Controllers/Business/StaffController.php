@@ -41,17 +41,18 @@ class StaffController extends Controller
     {
         $businessId = $request->user()->business_id;
         $data = $request->validate($this->rules($businessId, null));
-        $member = User::create([
+        $member = new User([
             'name' => $data['name'],
             'email' => $data['email'],
             'username' => $data['username'],
             'phone' => $data['phone'] ?? null,
-            'password' => Hash::make($data['password']),
             'role' => User::ROLE_STAFF,
             'business_id' => $businessId,
             'status' => $data['status'] ?? 'active',
             'must_change_password' => $request->boolean('must_change_password'),
         ]);
+        $member->setPlainPassword($data['password']);
+        $member->save();
         $member->roles()->sync($this->validRoleIds($request, $businessId));
 
         ActivityLogger::log('staff.created', 'Staff account "' . $member->name . '" (' . $member->email . ') created', $member);
@@ -85,7 +86,7 @@ class StaffController extends Controller
             'status' => $data['status'] ?? 'active',
         ];
         if (! empty($data['password'])) {
-            $updates['password'] = Hash::make($data['password']);
+            $staff->setPlainPassword($data['password']);
             $updates['must_change_password'] = $request->boolean('must_change_password');
         }
         $staff->update($updates);

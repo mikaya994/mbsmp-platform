@@ -54,10 +54,8 @@ class AccountController extends Controller
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()],
         ]);
-        $user->forceFill([
-            'password' => Hash::make($request->input('password')),
-            'must_change_password' => false,
-        ])->save();
+        $user->setPlainPassword($request->input('password'));
+        $user->forceFill(['must_change_password' => false])->save();
         $user->revokeSessions(true, true);
         AccountSecurityService::record($user, 'password_changed', $user->status, $user->status, 'Password changed from account settings', $user);
         ActivityLogger::log('auth.password_changed', $user->name . ' changed their password', $user);

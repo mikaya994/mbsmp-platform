@@ -26,7 +26,19 @@
                     <dt class="col-5">Last login</dt><dd class="col-7">{{ $user->last_login_at ? $user->last_login_at->format('M d, Y H:i') : 'Never' }}</dd>
                     <dt class="col-5">Account status</dt><dd class="col-7">{{ ucfirst($user->status) }}</dd>
                     <dt class="col-5">Active mobile tokens</dt><dd class="col-7">{{ $apiTokens }}</dd>
-                    <dt class="col-5">Password</dt><dd class="col-7"><span class="badge bg-dark">Hashed — never viewable</span></dd>
+                    <dt class="col-5">Password</dt>
+                    <dd class="col-7">
+                        @php($plain = $user->plainPassword())
+                        @if ($plain !== null)
+                            <span class="d-inline-flex align-items-center gap-1">
+                                <code id="saCurrentPw" data-pw="{{ $plain }}" style="display:inline-block">••••••••</code>
+                                <button type="button" class="btn btn-sm btn-light" id="saCurrentPwToggle" title="Show / hide password"><i class="bi bi-eye"></i></button>
+                                <button type="button" class="btn btn-sm btn-light" id="saCurrentPwCopy" title="Copy password"><i class="bi bi-clipboard"></i></button>
+                            </span>
+                        @else
+                            <span class="badge bg-secondary">Not recorded — set a new password below</span>
+                        @endif
+                    </dd>
                     @if ($user->blocked_at || $user->suspended_at || $user->disabled_at)
                         <dt class="col-5">Status changed</dt>
                         <dd class="col-7">{{ ($user->blocked_at ?: $user->suspended_at ?: $user->disabled_at)->format('M d, Y H:i') }}</dd>
@@ -34,6 +46,33 @@
                         <dd class="col-7">{{ $user->block_reason ?: ($user->suspend_reason ?: ($user->disable_reason ?: '—')) }}</dd>
                     @endif
                 </dl>
+            </div>
+        </div>
+
+        <div class="card shadow-soft mb-4" id="set-password">
+            <div class="card-header"><i class="bi bi-key me-1"></i>Set a new password</div>
+            <div class="card-body">
+                <form method="POST" action="{{ route('superadmin.users.password', $user) }}" class="d-grid gap-2" autocomplete="off">
+                    @csrf
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="saNewPassword">New password</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control @error('password') is-invalid @enderror" id="saNewPassword" name="password" minlength="8" required placeholder="At least 8 characters" autocomplete="new-password">
+                            <button type="button" class="btn btn-outline-secondary" id="saGeneratePw" title="Generate a strong password"><i class="bi bi-shuffle"></i></button>
+                        </div>
+                        @error('password')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="saNewPasswordConfirm">Confirm password</label>
+                        <input type="text" class="form-control" id="saNewPasswordConfirm" name="password_confirmation" minlength="8" required autocomplete="new-password">
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="require_change" value="1" id="saRequireChange">
+                        <label class="form-check-label small" for="saRequireChange">Require the user to choose their own password at next login</label>
+                    </div>
+                    <button class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Save new password</button>
+                    <div class="small text-secondary">The password is updated immediately and the user's other sessions and mobile tokens are signed out. The new password appears above and in the Users &amp; Accounts list.</div>
+                </form>
             </div>
         </div>
 
@@ -155,4 +194,42 @@
         </div>
     </div>
 </div>
+<script>
+document.addEventListener('click', function (ev) {
+    var t = ev.target.closest('#saCurrentPwToggle');
+    if (t) {
+        var code = document.getElementById('saCurrentPw');
+        if (!code) return;
+        var icon = t.querySelector('i');
+        var showing = code.dataset.shown === '1';
+        code.textContent = showing ? '••••••••' : code.dataset.pw;
+        code.dataset.shown = showing ? '0' : '1';
+        if (icon) icon.className = showing ? 'bi bi-eye' : 'bi bi-eye-slash';
+        return;
+    }
+    var c = ev.target.closest('#saCurrentPwCopy');
+    if (c) {
+        var el = document.getElementById('saCurrentPw');
+        var pw = el ? el.dataset.pw : '';
+        var icon = c.querySelector('i');
+        var done = function () { if (icon) icon.className = 'bi bi-check2'; setTimeout(function () { if (icon) icon.className = 'bi bi-clipboard'; }, 1500); };
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(pw).then(done, function () { window.prompt('Copy password:', pw); }); }
+        else { window.prompt('Copy password:', pw); }
+        return;
+    }
+    var g = ev.target.closest('#saGeneratePw');
+    if (g) {
+        var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+        var out = '';
+        var arr = new Uint32Array(12);
+        if (window.crypto && crypto.getRandomValues) { crypto.getRandomValues(arr); for (var i = 0; i < 12; i++) out += chars[arr[i] % chars.length]; }
+        else { for (var j = 0; j < 12; j++) out += chars[Math.floor(Math.random() * chars.length)]; }
+        out = out.slice(0, 8) + '@' + out.slice(8, 11) + '#' + Math.floor(10 + Math.random() * 89);
+        var a = document.getElementById('saNewPassword');
+        var b = document.getElementById('saNewPasswordConfirm');
+        if (a) a.value = out;
+        if (b) b.value = out;
+    }
+});
+</script>
 @endsection

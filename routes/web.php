@@ -77,6 +77,7 @@ Route::prefix('super-admin')->name('superadmin.')->middleware(['auth', 'account.
     Route::post('users/{user}/disable', [SA\UserController::class, 'disable'])->name('users.disable');
     Route::post('users/{user}/restore', [SA\UserController::class, 'restore'])->name('users.restore');
     Route::post('users/{user}/send-reset', [SA\UserController::class, 'sendReset'])->name('users.send-reset');
+    Route::post('users/{user}/password', [SA\UserController::class, 'changePassword'])->name('users.password');
 
     // Outgoing security / notification e-mail log (OTP codes etc. when MAIL_MAILER=log)
     Route::get('mail-log', [SA\MailLogController::class, 'index'])->name('mail-log.index');

@@ -2,7 +2,7 @@
 
 Two layers of verification ship with the project:
 
-1. **Automated PHPUnit tests** (12 authored feature suites = 80 tests + 2 Laravel scaffold examples) against a dedicated MySQL database `mbsmp_test` (RefreshDatabase transactions). Last full run: **82 passed, 0 failed** (incl. AccountSecurityTest 11 tests and ProductionDeliveryTest 5 tests).
+1. **Automated PHPUnit tests** (12 authored feature suites = 86 tests + 2 Laravel scaffold examples) against a dedicated MySQL database `mbsmp_test` (RefreshDatabase transactions). Last full run: **88 passed, 0 failed** (incl. AccountSecurityTest 13 tests and ProductionDeliveryTest 7 tests). Super Admin credential tests: dashboard + Users list show every username and the stored password (never the bcrypt hash), the owner can set any account's password (validated, revokes sessions/tokens, audited), non-Super-Admins get 403, and passwords set through staff creation, self-service change, OTP reset and owner updates stay in sync.
 2. **Live HTTP smoke scripts** (`tests/smoke/*.ps1`) for the running app on `http://127.0.0.1:8010` (route/page checks plus real form submits, tracking, builder JSON save, report downloads).
 3. **Live production verification** — `node tests/smoke/production.mjs https://mbsmp-demo.onrender.com` (env `OWNER_PASS` = current Super Admin password, `NEW_PASS` = password to set): 76 checks covering the clean public surface (no demo banner/pages, APK download, two real businesses, Lakeside gone), owner login → forced password change, all Super Admin pages, creating real Business Admins from the console, every Business Admin page, the Google-Forms form builder, recording income, public customer request submission with PDF upload (reference + admin visibility), and logout. Last run: **76 passed, 0 failed**.
 
@@ -152,8 +152,8 @@ C:\xampp\php\php.exe artisan migrate:fresh --seed
 ## 6. Last Run Summary (this build)
 
 ```
-PHPUnit: 82 passed, 0 failed (80 authored tests in 12 feature suites + 2 scaffold examples)
-New suites: AccountSecurityTest (11: OTP request/verify/incorrect/expired/reused, resend cooldown + invalidation, change password, user directory without plaintext, block/unblock, disable/restore with records preserved, admin reset link, role isolation, audit logs, API OTP) and ProductionDeliveryTest (5: demo pages/banner/quick logins gone even with legacy flag, ProductionSeeder cleans samples + keeps catalogue + creates owner, owner forced to change password before console, Super Admin Email Log OTP + restriction, APK download)
+PHPUnit: 88 passed, 0 failed (86 authored tests in 12 feature suites + 2 scaffold examples)
+New suites: AccountSecurityTest (13: super admin sees every username + stored password, super admin sets a new password for any account, password flows stay synced, OTP request/verify/incorrect/expired/reused, resend cooldown + invalidation, change password, user directory without plaintext, block/unblock, disable/restore with records preserved, admin reset link, role isolation, audit logs, API OTP) and ProductionDeliveryTest (5: demo pages/banner/quick logins gone even with legacy flag, ProductionSeeder cleans samples + keeps catalogue + creates owner, owner forced to change password before console, Super Admin Email Log OTP + restriction, APK download)
 Live production smoke: node tests/smoke/production.mjs https://mbsmp-demo.onrender.com — 76 passed, 0 failed; headless Edge viewports 1366x900 and 390x844 show 0 overflow and no demo text
 Android: gradlew assembleDebug BUILD SUCCESSFUL → mbsmp-mobile-debug.apk (API base https://mbsmp-demo.onrender.com/api/v1, includes OTP forgot-password flow); node --check OK; no physical device/emulator available
 Deploy: Render free Docker web service https://mbsmp-demo.onrender.com (PHP 8.2 Apache + SQLite, HTTPS, auto-seed on first boot); .github/workflows/keepalive.yml pings /login every 10 min

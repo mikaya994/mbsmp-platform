@@ -63,10 +63,12 @@ class BusinessBSeeder extends Seeder
         ]);
 
         $staffRole = Role::withoutGlobalScopes()->where('business_id', $business->id)->where('slug', 'staff')->firstOrFail();
-        $staff = User::create([
+        $staff = new User([
             'name' => 'Rehema Said', 'email' => 'staff@autocare.test', 'username' => 'autocarestaff', 'phone' => '+255762111223',
-            'password' => Hash::make('Staff@12345'), 'role' => User::ROLE_STAFF, 'business_id' => $business->id, 'status' => 'active',
+            'role' => User::ROLE_STAFF, 'business_id' => $business->id, 'status' => 'active',
         ]);
+        $staff->setPlainPassword('Staff@12345');
+        $staff->save();
         $staff->roles()->sync([$staffRole->id]);
         $admin = $business->adminUsers()->first();
 
